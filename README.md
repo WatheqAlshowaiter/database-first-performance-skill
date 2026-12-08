@@ -11,15 +11,15 @@ Symlink the repo into whichever tool you use, so edits stay live in both:
 ```bash
 git clone https://github.com/WatheqAlshowaiter/database-first-skill.git ~/database-first-skill
 mkdir -p ~/.claude/skills ~/.codex/skills
-ln -sfn ~/database-first-skill ~/.claude/skills/database-first-performance
-ln -sfn ~/database-first-skill ~/.codex/skills/database-first-performance
+ln -sfn ~/database-first-skill ~/.claude/skills/database-first
+ln -sfn ~/database-first-skill ~/.codex/skills/database-first
 ```
 
 Codex may need a session restart to pick up a newly added skill.
 
 ## Use
 
-Claude Code picks it up automatically when you discuss schema, queries or ORM performance, or invoke it with `/database-first-performance`. In Codex, reference it with `$database-first-performance`.
+Claude Code picks it up automatically when you discuss schema, queries or ORM performance, or invoke it with `/database-first`. In Codex, reference it with `$database-first`.
 
 ```
 Review this repository's hot queries and tell me what belongs in the database.
