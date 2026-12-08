@@ -18,6 +18,31 @@ Prefer set-based database operations and declarative data integrity over repetit
 6. Test result equivalence and edge cases on the actual target engine, including concurrency where relevant. Keep tests small and focused on application behavior and data contracts, not framework internals or arbitrary load sizes. Use isolated test databases for parallel tests.
 7. Report what moved to the database, why, expected trade-offs, evidence of improvement, and any unverified assumptions. If implementation is not authorized, provide the proposed changes instead.
 
+## Responsibilities
+
+Treat the database as a data processing engine, not storage. Keep the application as the orchestration layer.
+
+| Database | Application |
+|---|---|
+| Integrity, constraints, transactional consistency | Business workflows and domain decisions |
+| Computed columns and data transformation | Authentication and authorization |
+| Filtering, sorting, aggregation, ranking | API endpoints and presentation |
+| Set-based and bulk operations | External integrations and notifications |
+| Precomputed analytical reads | Jobs, queues, and scheduling |
+| Concurrency primitives (locks, isolation) | Request validation and user-facing errors |
+
+## Impact order
+
+Moving logic to the database helps when it eliminates work, not when it merely relocates it. When effort is limited, address in roughly this order:
+
+1. Missing or unsuitable indexes, and N+1 query elimination.
+2. Set-based writes and SQL aggregation replacing per-row loops and collection processing.
+3. Precomputed analytics (materialized view or maintained summary table) for repeated expensive reads.
+4. Window functions, native search, and upserts replacing hand-rolled PHP equivalents.
+5. Generated columns and expression/partial indexes for repeated same-row calculations.
+6. Constraints and cascades — primarily correctness, with modest performance benefit.
+7. Views and database functions — reuse and encapsulation, not automatic speed.
+
 ## Preferred replacements
 
 | Application pattern | Database-first alternative |
@@ -41,6 +66,7 @@ Prefer set-based database operations and declarative data integrity over repetit
 | Manual date arithmetic or bucketing | SQL date functions with explicit timezone semantics |
 | Application-side lock/check | Atomic SQL, row locks, isolation, advisory locks when justified |
 | Large table scans | Suitable composite/covering/partial/expression indexes where supported; partition only when pruning or maintenance benefits |
+| Reusable calculation logic duplicated across callers | Database function when every writer/reader needs it; keep it deterministic and side-effect free |
 | Audit or change tracking via ORM only | Transactional audit/outbox table or narrowly scoped trigger when all writers require coverage |
 
 ## Decision rules

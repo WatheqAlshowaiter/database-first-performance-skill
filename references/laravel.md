@@ -114,12 +114,12 @@ Never use `chunk()` while modifying the column being ordered on; use `chunkById`
 ## Latest row per group
 
 ```php
-// before: PHP groupBy + sort over all listings
+// before: PHP groupBy + sort over every row
 ```
 ```php
 // after: window function, deterministic tie-breaker
-$latest = DB::table('vehicle_listings')
-    ->select('*', DB::raw('ROW_NUMBER() OVER (PARTITION BY vin ORDER BY seen_at DESC, id DESC) rn'));
+$latest = DB::table('readings')
+    ->select('*', DB::raw('ROW_NUMBER() OVER (PARTITION BY account_id ORDER BY recorded_at DESC, id DESC) rn'));
 DB::query()->fromSub($latest, 't')->where('rn', 1);
 ```
 

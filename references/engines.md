@@ -37,8 +37,8 @@ Choose precision and rounding deliberately. Add an index only if actual filters/
 
 PostgreSQL:
 ```sql
-CREATE INDEX vehicles_vin_norm_idx
-ON vehicles (upper(trim(vin)));
+CREATE INDEX documents_ref_norm_idx
+ON documents (upper(trim(reference_code)));
 CREATE UNIQUE INDEX users_active_email_unique
 ON users (lower(email)) WHERE deleted_at IS NULL;
 ```
@@ -69,9 +69,9 @@ Use an actual unique key for upserts. PostgreSQL can specify the conflict target
 Use a deterministic tie-breaker for rankings:
 ```sql
 SELECT *, ROW_NUMBER() OVER (
-  PARTITION BY vin ORDER BY seen_at DESC, id DESC
+  PARTITION BY account_id ORDER BY recorded_at DESC, id DESC
 ) AS rn
-FROM vehicle_listings;
+FROM readings;
 ```
 
 ## Precomputed analytics
