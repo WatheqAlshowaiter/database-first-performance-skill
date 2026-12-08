@@ -20,6 +20,10 @@ Check target versions and official documentation before relying on version-speci
 | Advisory locks | pg_advisory_xact_lock or session locks | GET_LOCK (connection-scoped; release explicitly) |
 | Date bucketing | date_trunc | DATE_FORMAT or suitable date expression |
 | Execution plan | EXPLAIN (ANALYZE, BUFFERS) | EXPLAIN, EXPLAIN ANALYZE on supported statements/versions |
+| Auto-index on foreign key | No (add explicitly) | Yes (InnoDB) |
+| Overlap/exclusion constraint | EXCLUDE USING GIST | No equivalent; application check |
+| Recursive query | WITH RECURSIVE | WITH RECURSIVE |
+| Conditional aggregate syntax | FILTER (WHERE ...) or CASE | CASE/SUM only |
 
 ## Generated columns
 
@@ -77,6 +81,59 @@ FROM readings;
 ## Precomputed analytics
 
 For PostgreSQL, create a materialized view from the aggregation and index its lookup keys. Schedule REFRESH MATERIALIZED VIEW based on freshness needs. Concurrent refresh has prerequisites, including a qualifying unique index. For MySQL, maintain a summary table by an explicit job, transactional maintenance, or staging-table swap only if safe for dependencies and locking. Ensure retries are idempotent and readers never see an unintended empty or partial dataset.
+
+Refresh materialized views from a scheduled job, not a trigger — `REFRESH MATERIALIZED VIEW CONCURRENTLY` cannot run inside the transaction that triggered it, and a trigger-driven refresh serializes every write against the view's refresh time.
+
+## Recursive queries and hierarchies
+
+Both engines support `WITH RECURSIVE` for hierarchies and graph traversal (org charts, category trees, bill-of-materials explosion) — this replaces a PHP loop issuing one query per level, which is exactly the N+1 pattern this skill targets elsewhere.
+
+```sql
+WITH RECURSIVE category_tree AS (
+  SELECT id, parent_id, name, 1 AS depth FROM categories WHERE parent_id IS NULL
+  UNION ALL
+  SELECT c.id, c.parent_id, c.name, t.depth + 1
+  FROM categories c JOIN category_tree t ON c.parent_id = t.id
+)
+SELECT * FROM category_tree;
+```
+
+Cycle protection is mandatory for arbitrary graphs: PostgreSQL can track a visited-path array (`WHERE NOT c.id = ANY(t.path)`); MySQL lacks arrays, so track a delimited path string or cap recursion depth. MySQL additionally bounds recursion via `cte_max_recursion_depth`.
+
+PostgreSQL 12+ no longer always materializes a non-recursive CTE referenced once with no side effects — the planner may inline it like a subquery. Force one behavior or the other with `WITH cte AS MATERIALIZED (...)` or `AS NOT MATERIALIZED (...)` when it matters. Before PostgreSQL 12, every CTE was an optimization fence (always materialized). MySQL has no equivalent materialization hint.
+
+## LATERAL joins for top-N-per-group
+
+`CROSS JOIN LATERAL` (PostgreSQL; supported in modern MySQL 8.0 releases — verify against the target version) lets the inner query reference columns from the outer row, which is cheaper than a window function over the whole table when the outer side is small and an index serves the inner `ORDER BY ... LIMIT n`:
+
+```sql
+SELECT c.id, r.order_date, r.total
+FROM customers c
+CROSS JOIN LATERAL (
+  SELECT order_date, total FROM orders o
+  WHERE o.customer_id = c.id ORDER BY order_date DESC LIMIT 3
+) r;
+```
+
+This also generalizes naturally to "top N per group" where `ROW_NUMBER()` would require an extra filtering layer.
+
+## Window function pitfalls
+
+The default frame when `ORDER BY` is present is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` — so `LAST_VALUE(x) OVER (ORDER BY d)` returns the *current* row, not the true last value, and rows with tied ordering values are lumped together. State the frame explicitly: `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` for `LAST_VALUE`, or `ROWS UNBOUNDED PRECEDING` for a running total with a deterministic tie-breaker in `ORDER BY`.
+
+`RANGE BETWEEN INTERVAL '7 days' PRECEDING AND CURRENT ROW` (a time-based frame) is PostgreSQL-only; MySQL 8 supports numeric `RANGE` and row-count `ROWS` frames but not interval-based ranges. A rolling N-day average over sparse dates in MySQL needs a generated date spine rather than a RANGE frame.
+
+`LAG`/`LEAD` (both engines, MySQL 8.0+) replace PHP "compare to the previous row" loops directly: `total - LAG(total) OVER (ORDER BY d)` for day-over-day change, `LAG(value, 12)` for year-over-year, or `LAG(event_at) OVER (PARTITION BY user_id ORDER BY event_at)` compared against a threshold for session/gap detection.
+
+Time-series gap filling needs a generated date spine, not a PHP backfill loop: PostgreSQL has `generate_series('2024-01-01'::date, '2024-12-31'::date, '1 day')` to `LEFT JOIN` against; MySQL has no `generate_series` and needs a recursive CTE or a persisted calendar table instead.
+
+## Conditional aggregates
+
+PostgreSQL supports `COUNT(*) FILTER (WHERE status = 'paid')`. MySQL has no `FILTER` clause — use `COUNT(CASE WHEN status = 'paid' THEN 1 END)` or `SUM(status = 'paid')`. The `CASE`/`SUM` form works on both engines; prefer it when the query must stay portable.
+
+## NULL-sensitive predicates
+
+`NOT IN (subquery)` returns zero rows for every input if the subquery produces even one `NULL`, on both engines — a correctness bug that stays silent until a NULL appears in production data. Use `NOT EXISTS` or an anti-join (`LEFT JOIN ... WHERE b.id IS NULL`) instead.
 
 ## Measurement and rollout
 

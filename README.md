@@ -31,7 +31,9 @@ Why is this endpoint slow at page 2000?
 | File | Purpose |
 |---|---|
 | `SKILL.md` | Workflow, replacement table, decision rules, Laravel guidance |
-| `references/engines.md` | MySQL vs PostgreSQL capability matrix and DDL patterns |
+| `references/engines.md` | MySQL vs PostgreSQL capability matrix, CTEs, LATERAL, window-function pitfalls |
+| `references/mysql.md` | InnoDB indexing, locking/gap-lock gotchas, online DDL, JSON pitfalls |
+| `references/postgres.md` | MVCC/HOT/vacuum/bloat, index health, planner tuning, TOAST |
 | `references/laravel.md` | Before/after Eloquent examples and their semantic traps |
 | `agents/openai.yaml` | Codex/ChatGPT manifest |
 | `assets/icon.svg` | Skill icon |
