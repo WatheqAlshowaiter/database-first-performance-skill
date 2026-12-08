@@ -1,17 +1,18 @@
-# database-first-performance
+# database-first-skill
 
-A skill for [Claude Code](https://claude.com/claude-code) and [Codex](https://openai.com/codex) that reviews and optimizes backend code by pushing work into MySQL and PostgreSQL instead of the application layer.
+A skill for [Claude Code](https://claude.com/claude-code) and [Codex](https://openai.com/codex) that reviews how backend code uses MySQL and PostgreSQL. It identifies N+1 queries, unnecessary ORM model hydration, per-row writes, application-side filtering and aggregation, and read-modify-write races.
 
-It targets N+1 queries, full-table hydration, per-row writes, application-side filtering and aggregation, and read-modify-write races — and prefers generated columns, constraints, indexes, set-based writes and window functions where they are genuinely the simpler correct answer. Business workflows, external side effects, authorization and presentation stay in the application.
+It recommends indexes, constraints, generated columns, set-based writes, and window functions when they simplify the code, improve performance, or protect data integrity. Business workflows, external side effects, authorization, and presentation stay in the application.
 
 ## Install
 
 Symlink the repo into whichever tool you use, so edits stay live in both:
 
 ```bash
-git clone <this-repo> ~/path/to/database-first-performance
-ln -sfn ~/path/to/database-first-performance ~/.claude/skills/database-first-performance
-ln -sfn ~/path/to/database-first-performance ~/.codex/skills/database-first-performance
+git clone https://github.com/WatheqAlshowaiter/database-first-skill.git ~/database-first-skill
+mkdir -p ~/.claude/skills ~/.codex/skills
+ln -sfn ~/database-first-skill ~/.claude/skills/database-first-performance
+ln -sfn ~/database-first-skill ~/.codex/skills/database-first-performance
 ```
 
 Codex may need a session restart to pick up a newly added skill.
