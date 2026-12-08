@@ -1,6 +1,7 @@
 ---
 name: database-first-performance
 description: Optimize backend applications by leveraging MySQL and PostgreSQL rather than unnecessary application-layer processing. Use when designing or reviewing database-backed features, refactoring Laravel/Eloquent or other ORMs, improving SQL performance, reducing memory and query counts, or deciding between generated columns, accessors, constraints, indexes, views, triggers, and application logic.
+user-invocable: true
 ---
 
 # Database-first performance
@@ -55,6 +56,8 @@ Prefer set-based database operations and declarative data integrity over repetit
 - Do not make wholesale architecture changes solely to reduce PHP code. Database CPU and locks are shared resources; measure total cost.
 
 ## Laravel-specific guidance
+
+See [Laravel before/after examples](references/laravel.md) for the concrete replacements.
 
 - Prefer query builder/SQL operations before introducing custom PHP loops; consider withCount/withSum, exists, select, joins, eager loading, upsert, cursorPaginate, lazyById, and chunkById as appropriate.
 - Use migrations for database-level definitions, including generated columns (storedAs/virtualAs when supported), constraints and indexes; use explicit engine-specific SQL where the schema builder is insufficient.
