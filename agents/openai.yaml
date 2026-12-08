@@ -1,0 +1,14 @@
+interface:
+  display_name: Database-First Performance
+  short_description: Optimize MySQL and PostgreSQL application code
+  default_prompt: Use $database-first-performance to review and optimize this code
+    by leveraging the database.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
